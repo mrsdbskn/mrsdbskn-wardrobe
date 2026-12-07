@@ -5,6 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 SUPABASE_URL = "https://wdzcwnvwvmvcjrvxqivl.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_b24ULQbKsmqaCMePGRWWPA_bWhZz3ID"
 ALLOWED_ORIGIN = "https://mrsdbskn-wardrobe.vercel.app,http://localhost:5173,http://localhost:5174"
 VISION_MODEL = "gemini-2.5-flash"
 STYLIST_MODEL = "gemini-2.5-pro"
