@@ -9,7 +9,7 @@ Monorepo using **npm workspaces** (`packages/*`, `apps/*`, `workers/*`):
 
 ## 2. Live Infrastructure ($0 Free Tier)
 - **GitHub:** `https://github.com/mrsdbskn/mrsdbskn-wardrobe` (branch `master`)
-- **Frontend (Vercel):** Connected to GitHub (`Root Directory: apps/web`), auto-deploys on every push to `master`.
+- **Frontend (Vercel):** `https://mrsdbskn-wardrobe.vercel.app` (connected to GitHub `Root Directory: apps/web`, auto-deploys on every push to `master`).
 - **API (Cloudflare Worker):** `https://atelier-stylist-api.mrsdbskn.workers.dev`
 - **Database & Auth (Supabase):** `https://wdzcwnvwvmvcjrvxqivl.supabase.co`
 
