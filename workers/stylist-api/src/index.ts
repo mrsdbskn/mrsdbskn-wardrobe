@@ -427,7 +427,10 @@ async function handleImportUrl(
                 role: 'user',
                 parts: [
                   {
-                    text: `Normalize the extracted e-commerce product metadata into Atelier wardrobe fields.\nURL: ${validatedUrl.toString()}\nSignals: ${JSON.stringify(partialSignals).slice(0, 12000)}`,
+                    text: `Normalize the extracted e-commerce product metadata into Atelier wardrobe fields.
+Always populate "brand" (use JSON-LD brand, og:site_name, or infer from the domain name like bluemint.com -> Bluemint) and "purchase_price" + "currency" (from JSON-LD offers.price / priceCurrency or og:price:amount / product:price:amount).
+URL: ${validatedUrl.toString()}
+Signals: ${JSON.stringify(partialSignals).slice(0, 12000)}`,
                   },
                 ],
               },

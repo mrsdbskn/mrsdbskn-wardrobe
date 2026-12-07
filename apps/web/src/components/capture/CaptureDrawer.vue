@@ -23,6 +23,7 @@ import {
   useM3Motion,
 } from '@/composables/useM3Motion';
 import { useWardrobeCapture } from '@/composables/useWardrobeCapture';
+import { convertToChf } from '@/lib/currency';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import BlurIconTransition from '@/components/common/BlurIconTransition.vue';
 import CandidatePicker from './CandidatePicker.vue';
@@ -50,6 +51,37 @@ const fallbackImageUrl = ref('');
 const metadataOpen = ref(false);
 const isSaving = ref(false);
 const saveBtnRef = ref<HTMLButtonElement | null>(null);
+const purchaseDate = ref(new Date().toISOString().slice(0, 10));
+const chfPreview = ref<{ chfAmount: number; rate: number; dateUsed: string } | null>(null);
+const isConverting = ref(false);
+
+async function handleConvertToChf(applyToDraft = false) {
+  const price = capture.draft.value.purchase_price;
+  const curr = capture.draft.value.currency || 'CHF';
+  if (!price || price <= 0 || curr === 'CHF') {
+    chfPreview.value = null;
+    return;
+  }
+  isConverting.value = true;
+  try {
+    const res = await convertToChf(price, curr, purchaseDate.value);
+    chfPreview.value = res;
+    if (applyToDraft && res) {
+      capture.draft.value.purchase_price = res.chfAmount;
+      capture.draft.value.currency = 'CHF';
+      chfPreview.value = null;
+    }
+  } finally {
+    isConverting.value = false;
+  }
+}
+
+watch(
+  () => [capture.draft.value.purchase_price, capture.draft.value.currency, purchaseDate.value],
+  () => {
+    handleConvertToChf(false);
+  },
+);
 
 watch(
   () => [props.open, props.initialTab, props.initialUrl] as const,
@@ -490,6 +522,30 @@ const currencies: CurrencyCode[] = ['CHF', 'EUR', 'USD'];
                   <option v-for="curr in currencies" :key="curr" :value="curr">{{ curr }}</option>
                 </select>
               </label>
+
+              <label class="space-y-1">
+                <span class="text-[11px] text-zinc-400">Purchase / Entry Date</span>
+                <input
+                  v-model="purchaseDate"
+                  type="date"
+                  class="w-full rounded-xl bg-[#0E0E12] px-3 py-2 text-xs text-white ring-1 ring-white/10"
+                />
+              </label>
+
+              <div v-if="chfPreview" class="col-span-2 flex items-center justify-between rounded-xl bg-[#0E0E12] px-3 py-2 text-xs ring-1 ring-[#38BDF8]/30">
+                <span class="text-[#38BDF8]">
+                  ≈ <strong>CHF {{ chfPreview.chfAmount.toFixed(2) }}</strong>
+                  <span class="text-zinc-400"> (rate {{ chfPreview.rate }} on {{ chfPreview.dateUsed }})</span>
+                </span>
+                <button
+                  type="button"
+                  :disabled="isConverting"
+                  @click="handleConvertToChf(true)"
+                  class="rounded-lg bg-[#38BDF8] px-2.5 py-1 text-[11px] font-semibold text-black"
+                >
+                  Apply CHF
+                </button>
+              </div>
 
               <label class="col-span-2 space-y-1">
                 <span class="text-[11px] text-zinc-400">Source URL</span>
