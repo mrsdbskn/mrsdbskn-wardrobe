@@ -17,6 +17,8 @@ Monorepo using **npm workspaces** (`packages/*`, `apps/*`, `workers/*`):
 - **M3 OLED Tokens:** `#000000` OLED base, `#0E0E12` surface-1, `#17171E` surface-2, `#FF6D2E` terracotta accent, `#38BDF8` climate cyan.
 - **Motion:** Reuse `useM3Motion` (`stiffness: 400, damping: 30`) and `BlurIconTransition.vue`; respect `prefers-reduced-motion: reduce`.
 - **Icons:** Use `@lucide/vue` (not the deprecated `lucide-vue-next`).
+- **Cutout Engine:** Adaptive studio-backdrop flood-fill (`#FFFFFF` and light-grey `#EEEEEE` studio shots with 1px edge feathering & auto-trim) + lazy-loaded `@imgly/background-removal` fallback for camera photos.
+- **Currency:** Frankfurter API (`api.frankfurter.app`) live & historical CHF conversion in `CaptureDrawer.vue`.
 - **Security:** Never commit `.env.local` or `.dev.vars` (protected by `.gitignore`). Route external images through `/api/proxy-image`.
 
 ## 4. Verification Gates

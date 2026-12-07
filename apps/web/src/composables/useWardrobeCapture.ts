@@ -51,7 +51,7 @@ export async function downscaleToWebp(file: Blob, maxPx = MAX_DIMENSION_PX): Pro
   }
 }
 
-async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> {
+async function floodFillStudioBackground(sourceBlob: Blob): Promise<Blob | null> {
   const bitmap = await createImageBitmap(sourceBlob);
   try {
     const w = bitmap.width;
@@ -66,20 +66,74 @@ async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> 
     const imgData = ctx.getImageData(0, 0, w, h);
     const data = imgData.data;
 
-    const isStudioWhite = (idx: number) =>
-      data[idx] >= 246 && data[idx + 1] >= 246 && data[idx + 2] >= 246;
+    // 1. Sample 4 corner patches (4x4 each) to detect uniform studio backdrop
+    const samplePatch = (sx: number, sy: number) => {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let count = 0;
+      for (let y = sy; y < Math.min(h, sy + 4); y++) {
+        for (let x = sx; x < Math.min(w, sx + 4); x++) {
+          const i = (y * w + x) * 4;
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
+          count++;
+        }
+      }
+      return [r / count, g / count, b / count] as const;
+    };
 
-    // Only use studio-white flood-fill if all 4 corners are pure studio white
     const corners = [
-      0,
-      (w - 1) * 4,
-      (h - 1) * w * 4,
-      ((h - 1) * w + (w - 1)) * 4,
+      samplePatch(0, 0),
+      samplePatch(Math.max(0, w - 4), 0),
+      samplePatch(0, Math.max(0, h - 4)),
+      samplePatch(Math.max(0, w - 4), Math.max(0, h - 4)),
     ];
-    if (!corners.every(isStudioWhite)) {
+
+    const bgR = corners.reduce((s, c) => s + c[0], 0) / 4;
+    const bgG = corners.reduce((s, c) => s + c[1], 0) / 4;
+    const bgB = corners.reduce((s, c) => s + c[2], 0) / 4;
+
+    const bgMin = Math.min(bgR, bgG, bgB);
+    const bgMax = Math.max(bgR, bgG, bgB);
+
+    // Must be a neutral light studio backdrop (#FFFFFF or light grey like #EEEEEE)
+    if (bgMin < 210 || bgMax - bgMin > 18) {
       return null;
     }
 
+    // All 4 corners must agree on the same studio backdrop color
+    for (const [cr, cg, cb] of corners) {
+      const dist = Math.hypot(cr - bgR, cg - bgG, cb - bgB);
+      if (dist > 16) return null;
+    }
+
+    // Tight threshold for pure white (protects white-on-white tees), slightly wider for light-grey studio (cleans soft shadows)
+    const isPureWhite = bgMin >= 248;
+    const baseThreshold = isPureWhite ? 13 : 26;
+    const featherBand = isPureWhite ? 16 : 22;
+
+    const colorDist = (idx: number) =>
+      Math.hypot(data[idx] - bgR, data[idx + 1] - bgG, data[idx + 2] - bgB);
+
+    const isBackdropPixel = (idx: number) => {
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+      if (dist <= baseThreshold) {
+        // For light-grey studio, ensure shadow pixels are neutral grey, not pastel denim/fabric
+        if (!isPureWhite) {
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          if (sat > 14) return false;
+        }
+        return true;
+      }
+      return false;
+    };
+
+    // 2. Perimeter BFS Flood-Fill
     const visited = new Uint8Array(w * h);
     const queue = new Int32Array(w * h);
     let head = 0;
@@ -89,7 +143,7 @@ async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> 
       const pos = y * w + x;
       if (visited[pos]) return;
       const idx = pos * 4;
-      if (!isStudioWhite(idx)) return;
+      if (!isBackdropPixel(idx)) return;
       visited[pos] = 1;
       queue[tail++] = pos;
     };
@@ -106,7 +160,7 @@ async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> 
     while (head < tail) {
       const pos = queue[head++];
       const idx = pos * 4;
-      data[idx + 3] = 0; // Transparent
+      data[idx + 3] = 0;
 
       const x = pos % w;
       const y = (pos - x) / w;
@@ -116,7 +170,63 @@ async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> 
       if (y < h - 1) enqueue(x, y + 1);
     }
 
+    // 3. Anti-aliased 1px edge feathering to remove halo on dark OLED surfaces
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const pos = y * w + x;
+        if (visited[pos]) continue;
+        const touchesBg =
+          visited[pos - 1] ||
+          visited[pos + 1] ||
+          visited[pos - w] ||
+          visited[pos + w];
+        if (!touchesBg) continue;
+
+        const idx = pos * 4;
+        const dist = colorDist(idx);
+        if (dist < baseThreshold + featherBand) {
+          const ratio = Math.max(0, Math.min(1, (dist - baseThreshold) / featherBand));
+          data[idx + 3] = Math.round(data[idx + 3] * ratio);
+        }
+      }
+    }
+
     ctx.putImageData(imgData, 0, 0);
+
+    // 4. Auto-trim transparent padding with 4% studio margin
+    let minX = w;
+    let minY = h;
+    let maxX = 0;
+    let maxY = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 20) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX > minX && maxY > minY) {
+      const boxW = maxX - minX + 1;
+      const boxH = maxY - minY + 1;
+      const pad = Math.round(Math.max(boxW, boxH) * 0.04);
+      const outW = boxW + pad * 2;
+      const outH = boxH + pad * 2;
+      const cropped = document.createElement('canvas');
+      cropped.width = outW;
+      cropped.height = outH;
+      const cctx = cropped.getContext('2d');
+      if (cctx) {
+        cctx.drawImage(canvas, minX, minY, boxW, boxH, pad, pad, boxW, boxH);
+        return await new Promise<Blob | null>((resolve) => {
+          cropped.toBlob((blob) => resolve(blob), 'image/webp', 0.92);
+        });
+      }
+    }
+
     return await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.92);
     });
@@ -127,13 +237,13 @@ async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> 
 
 async function runLazyBackgroundRemoval(sourceBlob: Blob): Promise<Blob | null> {
   try {
-    // Fast, exact flood-fill for white-on-white e-commerce studio shots
-    const studioWhiteCutout = await floodFillWhiteBackground(sourceBlob);
-    if (studioWhiteCutout) {
-      return studioWhiteCutout;
+    // Fast, adaptive studio cutout for white & light-grey e-commerce shots
+    const studioCutout = await floodFillStudioBackground(sourceBlob);
+    if (studioCutout) {
+      return studioCutout;
     }
 
-    // Lazy-load @imgly/background-removal only when user invokes cutout
+    // Lazy-load @imgly/background-removal for real-world camera photos
     const { removeBackground } = await import('@imgly/background-removal');
     const mobile = isMobileDevice();
     const cutout = await removeBackground(sourceBlob, {

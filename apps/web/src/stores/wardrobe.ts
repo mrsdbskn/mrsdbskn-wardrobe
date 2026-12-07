@@ -1,11 +1,15 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import type {
-  AnalyzedItemMetadata,
-  WardrobeCategory,
-  WardrobeItem,
-  WardrobeItemStats,
-  WardrobeItemWithStats,
+import {
+  METAL_TONES,
+  WARDROBE_CATEGORIES,
+  type AnalyzedItemMetadata,
+  type CurrencyCode,
+  type MetalTone,
+  type WardrobeCategory,
+  type WardrobeItem,
+  type WardrobeItemStats,
+  type WardrobeItemWithStats,
 } from '@atelier/shared';
 import { resolveWardrobeImageUrl, supabase, uploadWardrobeBlob } from '@/lib/supabase';
 import { useAuthStore } from './auth';
@@ -434,7 +438,20 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     cutoutBlob: Blob | null,
   ): Promise<WardrobeItem> {
     const auth = useAuthStore();
-    const category: WardrobeCategory = metadata.category || 'top';
+    const rawCat = String(metadata.category || 'top').toLowerCase() as WardrobeCategory;
+    const category: WardrobeCategory = WARDROBE_CATEGORIES.includes(rawCat) ? rawCat : 'top';
+    const rawMetal = String(metadata.metal_tone || 'none').toLowerCase() as MetalTone;
+    const metalTone: MetalTone = METAL_TONES.includes(rawMetal) ? rawMetal : 'none';
+    const rawCurr = String(metadata.currency || auth.profile.preferred_currency || 'CHF').toUpperCase();
+    const currency: CurrencyCode =
+      rawCurr === 'EUR' || rawCurr === 'USD' || rawCurr === 'CHF' ? rawCurr : 'CHF';
+    const parsedPrice =
+      metadata.purchase_price !== null &&
+      metadata.purchase_price !== undefined &&
+      String(metadata.purchase_price) !== '' &&
+      Number.isFinite(Number(metadata.purchase_price))
+        ? Number(metadata.purchase_price)
+        : null;
     const name = metadata.name?.trim() || 'Untitled Piece';
     const primaryHex = metadata.primary_hex || '#17171E';
 
@@ -465,20 +482,17 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       secondary_hex: metadata.secondary_hex ?? null,
       material: metadata.material ?? null,
       care_composition: metadata.care_composition ?? null,
-      formality: Math.min(5, Math.max(1, Number(metadata.formality || 3))),
+      formality: Math.min(5, Math.max(1, Math.round(Number(metadata.formality || 3)))),
       seasons: metadata.seasons?.length ? metadata.seasons : ['all_season'],
       weather_tags: metadata.weather_tags ?? [],
-      metal_tone: metadata.metal_tone || 'none',
+      metal_tone: metalTone,
       in_laundry: false,
       wears_since_wash: 0,
       notes: metadata.notes ?? null,
       brand: metadata.brand?.trim() || null,
       sku_code: metadata.sku_code?.trim() || null,
-      purchase_price:
-        metadata.purchase_price !== null && metadata.purchase_price !== undefined
-          ? Number(metadata.purchase_price)
-          : null,
-      currency: metadata.currency || auth.profile.preferred_currency || 'CHF',
+      purchase_price: parsedPrice,
+      currency,
       source_url: metadata.source_url?.trim() || null,
       created_at: new Date().toISOString(),
     };

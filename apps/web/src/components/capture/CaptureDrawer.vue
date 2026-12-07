@@ -50,6 +50,7 @@ const linkInput = ref('');
 const fallbackImageUrl = ref('');
 const metadataOpen = ref(false);
 const isSaving = ref(false);
+const saveError = ref('');
 const saveBtnRef = ref<HTMLButtonElement | null>(null);
 const purchaseDate = ref(new Date().toISOString().slice(0, 10));
 const chfPreview = ref<{ chfAmount: number; rate: number; dateUsed: string } | null>(null);
@@ -131,6 +132,7 @@ async function handleFallbackImagePaste() {
 async function handleSave() {
   if (isSaving.value) return;
   isSaving.value = true;
+  saveError.value = '';
   try {
     pulseTarget(saveBtnRef.value);
     const saved = await wardrobe.addItem(
@@ -143,6 +145,13 @@ async function handleSave() {
     linkInput.value = '';
     fallbackImageUrl.value = '';
     emit('close');
+  } catch (err) {
+    saveError.value =
+      err instanceof Error
+        ? err.message
+        : typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : 'Failed to save piece to Supabase';
   } finally {
     isSaving.value = false;
   }
@@ -561,7 +570,13 @@ const currencies: CurrencyCode[] = ['CHF', 'EUR', 'USD'];
         </div>
 
         <!-- Footer CTA -->
-        <div class="border-t border-white/8 px-5 py-4">
+        <div class="border-t border-white/8 px-5 py-4 space-y-2.5">
+          <p
+            v-if="saveError"
+            class="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30"
+          >
+            {{ saveError }}
+          </p>
           <button
             ref="saveBtnRef"
             type="button"
