@@ -1,0 +1,14 @@
+name = "atelier-stylist-api"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SUPABASE_URL = "https://wdzcwnvwvmvcjrvxqivl.supabase.co"
+ALLOWED_ORIGIN = "http://localhost:5173"
+VISION_MODEL = "gemini-2.5-flash"
+STYLIST_MODEL = "gemini-2.5-pro"
+
+# Set secrets via `wrangler secret put`:
+# - GEMINI_API_KEY
+# - SUPABASE_ANON_KEY (optional if Supabase Auth requires apikey header)
