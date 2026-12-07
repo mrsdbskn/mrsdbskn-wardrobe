@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Motion } from 'motion-v';
-import { Bookmark, CheckCircle2, RefreshCw, Sparkles } from 'lucide-vue-next';
+import { Bookmark, CheckCircle2, RefreshCw, Sparkles } from '@lucide/vue';
 import {
   M3_MASK_INITIAL,
   M3_MASK_VISIBLE,

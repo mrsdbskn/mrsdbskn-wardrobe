@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Sparkles, WashingMachine, CheckCircle2 } from 'lucide-vue-next';
+import { Sparkles, WashingMachine, CheckCircle2 } from '@lucide/vue';
 import type { WardrobeItemWithStats } from '@atelier/shared';
 import { useM3Motion } from '@/composables/useM3Motion';
 import BlurIconTransition from '@/components/common/BlurIconTransition.vue';

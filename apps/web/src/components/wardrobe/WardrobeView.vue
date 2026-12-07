@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Search } from 'lucide-vue-next';
+import { Search } from '@lucide/vue';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import CategoryRail from './CategoryRail.vue';
 import WardrobeCard from './WardrobeCard.vue';

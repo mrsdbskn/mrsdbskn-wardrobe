@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Motion } from 'motion-v';
-import { CloudSun, MapPin, Plus, Star, X } from 'lucide-vue-next';
+import { CloudSun, MapPin, Plus, Star, X } from '@lucide/vue';
 import { useM3Motion } from '@/composables/useM3Motion';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import { useWearLogsStore } from '@/stores/wearLogs';

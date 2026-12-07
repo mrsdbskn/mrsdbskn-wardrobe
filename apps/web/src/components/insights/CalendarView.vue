@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Motion } from 'motion-v';
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { useM3Motion } from '@/composables/useM3Motion';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import { useWearLogsStore } from '@/stores/wearLogs';

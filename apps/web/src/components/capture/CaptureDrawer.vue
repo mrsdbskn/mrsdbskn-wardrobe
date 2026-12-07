@@ -11,7 +11,7 @@ import {
   Sparkles,
   Wand2,
   X,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import {
   METAL_TONES,
   WARDROBE_CATEGORIES,

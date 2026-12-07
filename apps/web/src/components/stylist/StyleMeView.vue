@@ -8,7 +8,7 @@ import {
   Sparkles,
   Sun,
   X,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { useStylistStore } from '@/stores/stylist';
 import { useM3Motion } from '@/composables/useM3Motion';
 import BlurIconTransition from '@/components/common/BlurIconTransition.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Motion } from 'motion-v';
-import { BarChart3, Bookmark, CalendarDays } from 'lucide-vue-next';
+import { BarChart3, Bookmark, CalendarDays } from '@lucide/vue';
 import { useM3Motion } from '@/composables/useM3Motion';
 import { useStylistStore } from '@/stores/stylist';
 import { useWardrobeStore } from '@/stores/wardrobe';

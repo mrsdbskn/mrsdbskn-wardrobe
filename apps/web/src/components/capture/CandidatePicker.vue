@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Motion } from 'motion-v';
-import { Check } from 'lucide-vue-next';
+import { Check } from '@lucide/vue';
 import { useM3Motion } from '@/composables/useM3Motion';
 
 defineProps<{

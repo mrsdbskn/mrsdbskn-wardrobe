@@ -10,7 +10,7 @@ import {
   VisualMapComponent,
 } from 'echarts/components';
 import VChart from 'vue-echarts';
-import { Flame, Sparkles } from 'lucide-vue-next';
+import { Flame, Sparkles } from '@lucide/vue';
 import type { AnalyticsRange } from '@atelier/shared';
 import { useStylistStore } from '@/stores/stylist';
 import { useWearLogsStore } from '@/stores/wearLogs';

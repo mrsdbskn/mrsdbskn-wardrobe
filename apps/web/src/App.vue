@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { WashingMachine, X } from 'lucide-vue-next';
+import { WashingMachine, X } from '@lucide/vue';
 import { useAuthStore } from '@/stores/auth';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import { useWearLogsStore } from '@/stores/wearLogs';

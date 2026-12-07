@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Motion } from 'motion-v';
-import { MapPin, RefreshCw, SlidersHorizontal, X } from 'lucide-vue-next';
+import { MapPin, RefreshCw, SlidersHorizontal, X } from '@lucide/vue';
 import { METAL_TONES, type MetalTone } from '@atelier/shared';
 import { geocodeLocationInput } from '@/lib/maps';
 import { useM3Motion } from '@/composables/useM3Motion';
