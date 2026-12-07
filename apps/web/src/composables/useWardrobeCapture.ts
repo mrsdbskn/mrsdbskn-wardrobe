@@ -51,8 +51,88 @@ export async function downscaleToWebp(file: Blob, maxPx = MAX_DIMENSION_PX): Pro
   }
 }
 
+async function floodFillWhiteBackground(sourceBlob: Blob): Promise<Blob | null> {
+  const bitmap = await createImageBitmap(sourceBlob);
+  try {
+    const w = bitmap.width;
+    const h = bitmap.height;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.drawImage(bitmap, 0, 0);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    const isStudioWhite = (idx: number) =>
+      data[idx] >= 246 && data[idx + 1] >= 246 && data[idx + 2] >= 246;
+
+    // Only use studio-white flood-fill if all 4 corners are pure studio white
+    const corners = [
+      0,
+      (w - 1) * 4,
+      (h - 1) * w * 4,
+      ((h - 1) * w + (w - 1)) * 4,
+    ];
+    if (!corners.every(isStudioWhite)) {
+      return null;
+    }
+
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0;
+    let tail = 0;
+
+    const enqueue = (x: number, y: number) => {
+      const pos = y * w + x;
+      if (visited[pos]) return;
+      const idx = pos * 4;
+      if (!isStudioWhite(idx)) return;
+      visited[pos] = 1;
+      queue[tail++] = pos;
+    };
+
+    for (let x = 0; x < w; x++) {
+      enqueue(x, 0);
+      enqueue(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      enqueue(0, y);
+      enqueue(w - 1, y);
+    }
+
+    while (head < tail) {
+      const pos = queue[head++];
+      const idx = pos * 4;
+      data[idx + 3] = 0; // Transparent
+
+      const x = pos % w;
+      const y = (pos - x) / w;
+      if (x > 0) enqueue(x - 1, y);
+      if (x < w - 1) enqueue(x + 1, y);
+      if (y > 0) enqueue(x, y - 1);
+      if (y < h - 1) enqueue(x, y + 1);
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.92);
+    });
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function runLazyBackgroundRemoval(sourceBlob: Blob): Promise<Blob | null> {
   try {
+    // Fast, exact flood-fill for white-on-white e-commerce studio shots
+    const studioWhiteCutout = await floodFillWhiteBackground(sourceBlob);
+    if (studioWhiteCutout) {
+      return studioWhiteCutout;
+    }
+
     // Lazy-load @imgly/background-removal only when user invokes cutout
     const { removeBackground } = await import('@imgly/background-removal');
     const mobile = isMobileDevice();
