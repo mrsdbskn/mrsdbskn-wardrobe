@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { WashingMachine, X } from '@lucide/vue';
+import { LogIn, WashingMachine, X } from '@lucide/vue';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/auth';
 import { useWardrobeStore } from '@/stores/wardrobe';
 import { useWearLogsStore } from '@/stores/wearLogs';
@@ -20,6 +21,21 @@ const activeTab = ref<NavTab>('stylist');
 const captureOpen = ref(false);
 const captureInitialTab = ref<CaptureTab>('photo');
 const captureInitialUrl = ref('');
+
+const signInEmail = ref('');
+const signInSent = ref(false);
+const signInError = ref('');
+
+async function handleSignIn() {
+  if (!signInEmail.value.trim()) return;
+  signInError.value = '';
+  const { error } = await auth.signInWithOtp(signInEmail.value.trim());
+  if (error) {
+    signInError.value = error.message;
+  } else {
+    signInSent.value = true;
+  }
+}
 
 function handleStylePiece(itemId: string) {
   stylist.setAnchorItem(itemId);
@@ -63,7 +79,40 @@ onMounted(async () => {
 
 <template>
   <div class="min-h-dvh bg-[#000000] text-[#F5F5F7]">
-    <main class="mx-auto max-w-3xl px-4 pt-5 pb-32">
+    <main class="mx-auto max-w-3xl px-4 pt-5 pb-32 space-y-4">
+      <!-- Compact Sign-In Banner when Supabase is configured but user is not signed in -->
+      <div
+        v-if="isSupabaseConfigured && auth.isDemoMode"
+        class="rounded-2xl bg-[#0E0E12] border border-white/10 p-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div class="text-xs text-zinc-300">
+          <span v-if="signInSent" class="text-[#38BDF8] font-medium">
+            Magic link sent! Check your email to sign in.
+          </span>
+          <span v-else>
+            Sign in with email to sync your wardrobe &amp; unlock live AI endpoints.
+          </span>
+          <span v-if="signInError" class="block text-red-400 mt-0.5">{{ signInError }}</span>
+        </div>
+
+        <form v-if="!signInSent" @submit.prevent="handleSignIn" class="flex gap-2">
+          <input
+            v-model="signInEmail"
+            type="email"
+            required
+            placeholder="you@example.com"
+            class="rounded-xl bg-[#17171E] px-3 py-2 text-xs text-white ring-1 ring-white/10 focus:outline-none focus:ring-[#FF6D2E]"
+          />
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6D2E] px-3.5 py-2 text-xs font-semibold text-black"
+          >
+            <LogIn class="h-3.5 w-3.5" />
+            Sign In
+          </button>
+        </form>
+      </div>
+
       <StyleMeView v-if="activeTab === 'stylist'" />
       <WardrobeView
         v-else-if="activeTab === 'wardrobe'"
