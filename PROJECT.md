@@ -24,5 +24,6 @@ Before committing:
 1. `npm run typecheck` (`packages/shared`, `workers/stylist-api`, `apps/web`)
 2. `npm --workspace=apps/web run build` (when `apps/web` changes)
 
-## 5. GitHub Auto-Push Rule
-**Always commit and push changes to GitHub (`git push origin master`) automatically** after completing edits and passing verification gates, so the repository and Vercel production deployment stay in sync.
+## 5. GitHub Auto-Push & Living Docs Rule
+- **Keep `PROJECT.md` updated as we go** whenever new features, endpoints, env vars, or architectural changes are made.
+- **Always commit and push changes to GitHub (`git push origin master`) automatically** after completing edits and passing verification gates, so the repository and Vercel production deployment stay in sync.
